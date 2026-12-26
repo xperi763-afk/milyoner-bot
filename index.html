@@ -2,82 +2,51 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ANALİZ DAYI VİP</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Analiz Dayı Portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-    .tab { padding: 8px 14px; border: 0; border-radius: 8px; background: #1e293b; color: #e2e8f0; cursor: pointer; }
-    .tab.active { background: #2563eb; color: #fff; }
-    .card { background: #1e293b; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
-    a.btn { display: inline-block; margin-top: 8px; padding: 6px 12px; background: #22c55e; color: #052e16; text-decoration: none; border-radius: 6px; font-weight: 600; }
-    .muted { color: #94a3b8; }
+    body { margin:0; font-family:system-ui,sans-serif; background:#0d1117; color:#e6edf3; padding:20px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; max-width:980px; margin:0 auto; }
+    .card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px; }
+    .badge { font-size:12px; color:#58a6ff; font-weight:600; }
+    .title { font-size:17px; font-weight:700; }
+    .btn { margin-top:auto; text-align:center; text-decoration:none; background:#238636; color:#fff; padding:10px; border-radius:8px; font-weight:600; }
+    .msg { max-width:980px; margin:0 auto; color:#9da7b3; }
   </style>
 </head>
 <body>
-  <h1>ANALİZ DAYI VİP</h1>
-  <div class="tabs">
-    <button class="tab active" data-tab="sites">Sponsorlar</button>
-    <button class="tab" data-tab="tickets">Bilet</button>
-    <button class="tab" data-tab="gallery">Galeri</button>
-    <button class="tab" data-tab="upload">Yükle</button>
-    <button class="tab" data-tab="rank">Sıralama</button>
-  </div>
-  <div id="app">Yükleniyor...</div>
+  <div id="app" class="grid"></div>
+  <script>
+    const SUPABASE_URL = "https://peshzsdnjhofllqweojd.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_jMXAJB76aESgbTZUXurZtw_TTDxsneV";
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  <script type="module">
-    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    async function loadSites() {
+      const app = document.getElementById("app");
+      const { data, error } = await sb
+        .from("sites")
+        .select("name,url,bonus_text,sort_order")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true });
 
-    const SUPABASE_URL = 'https://peshzsdnjhofllqweojd.supabase.co';
-    const SUPABASE_KEY = 'BURAYA_PUBLISHABLE_KEY_YAZ';
-    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    const app = document.getElementById('app');
-    const tabs = [...document.querySelectorAll('.tab')];
-
-    async function render(tab) {
-      app.innerHTML = '<p class="muted">Yükleniyor...</p>';
-      if (tab === 'sites') {
-        const { data, error } = await supabase
-          .from('sites')
-          .select('*')
-          .eq('is_active', true)
-          .order('sort_order', { ascending: true });
-        if (error) return (app.innerHTML = `<div class="card">Hata: ${error.message}</div>`);
-        if (!data?.length) return (app.innerHTML = '<div class="card">Sponsor yok</div>');
-        app.innerHTML = data.map(s => `
-          <div class="card">
-            <strong>${s.name ?? 'Sponsor'}</strong>
-            <div class="muted">${s.bonus_text ?? ''}</div>
-            ${s.url ? `<a class="btn" href="${s.url}" target="_blank" rel="noopener">Git</a>` : ''}
-          </div>
-        `).join('');
-      } else if (tab === 'gallery') {
-        const { data, error } = await supabase
-          .from('submissions')
-          .select('*')
-          .eq('status', 'approved')
-          .order('created_at', { ascending: false });
-        if (error) return (app.innerHTML = `<div class="card">Hata: ${error.message}</div>`);
-        if (!data?.length) return (app.innerHTML = '<div class="card">Onaylı görsel yok</div>');
-        app.innerHTML = data.map(item => `
-          <div class="card">
-            <div>${item.title ?? ''}</div>
-            ${item.image_url ? `<img src="${item.image_url}" style="max-width:100%;border-radius:8px;margin-top:8px;" />` : ''}
-          </div>
-        `).join('');
-      } else {
-        app.innerHTML = '<div class="card muted">Bu sekme için Supabase tablo/form bağlantısını kontrol et.</div>';
+      if (error) {
+        app.innerHTML = <p class="msg">Hata: ${error.message}</p>;
+        return;
       }
+      if (!data || !data.length) {
+        app.innerHTML = <p class="msg">Sponsor yok</p>;
+        return;
+      }
+      app.innerHTML = data.map(s => `
+        <div class="card">
+          <span class="badge">${s.bonus_text || "Sponsor"}</span>
+          <div class="title">${s.name}</div>
+          <a class="btn" href="${s.url}" target="_blank" rel="noopener">Git</a>
+        </div>
+      `).join("");
     }
-
-    tabs.forEach(btn => btn.addEventListener('click', () => {
-      tabs.forEach(t => t.classList.remove('active'));
-      btn.classList.add('active');
-      render(btn.dataset.tab);
-    }));
-
-    render('sites');
+    loadSites();
   </script>
 </body>
 </html>
