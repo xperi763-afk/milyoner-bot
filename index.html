@@ -27,7 +27,6 @@
       const { data, error } = await sb
         .from("sites")
         .select("name,url,bonus_text,sort_order")
-        .eq("is_active", true)
         .order("sort_order", { ascending: true });
 
       if (error) {
