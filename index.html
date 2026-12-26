@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Analiz Dayı Portal</title>
+  <link rel="icon" href="data:," />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body { margin:0; font-family:system-ui,sans-serif; background:#0d1117; color:#e6edf3; padding:20px; }
@@ -18,33 +19,63 @@
 <body>
   <div id="app" class="grid"></div>
   <script>
-    const SUPABASE_URL = "https://peshzsdnjhofllqweojd.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_jMXAJB76aESgbTZUXurZtw_TTDxsneV";
-    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    var SUPABASE_URL = "https://peshzsdnjhofllqweojd.supabase.co";
+    var SUPABASE_KEY = "sb_publishable_jMXAJB76aESgbTZUXurZtw_TTDxsneV";
+    var sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    function renderMsg(text) {
+      var app = document.getElementById("app");
+      app.innerHTML = "";
+      var p = document.createElement("p");
+      p.className = "msg";
+      p.textContent = text;
+      app.appendChild(p);
+    }
 
     async function loadSites() {
-      const app = document.getElementById("app");
-      const { data, error } = await sb
+      var res = await sb
         .from("sites")
         .select("name,url,bonus_text,sort_order")
         .order("sort_order", { ascending: true });
 
-      if (error) {
-        app.innerHTML = <p class="msg">Hata: ${error.message}</p>;
+      if (res.error) {
+        renderMsg("Hata: " + res.error.message);
         return;
       }
-      if (!data || !data.length) {
-        app.innerHTML = <p class="msg">Sponsor yok</p>;
+      var data = res.data || [];
+      if (!data.length) {
+        renderMsg("Sponsor yok");
         return;
       }
-      app.innerHTML = data.map(s => `
-        <div class="card">
-          <span class="badge">${s.bonus_text || "Sponsor"}</span>
-          <div class="title">${s.name}</div>
-          <a class="btn" href="${s.url}" target="_blank" rel="noopener">Git</a>
-        </div>
-      `).join("");
+
+      var app = document.getElementById("app");
+      app.innerHTML = "";
+      data.forEach(function (s) {
+        var card = document.createElement("div");
+        card.className = "card";
+
+        var badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = s.bonus_text || "Sponsor";
+
+        var title = document.createElement("div");
+        title.className = "title";
+        title.textContent = s.name;
+
+        var btn = document.createElement("a");
+        btn.className = "btn";
+        btn.href = s.url;
+        btn.target = "_blank";
+        btn.rel = "noopener";
+        btn.textContent = "Git";
+
+        card.appendChild(badge);
+        card.appendChild(title);
+        card.appendChild(btn);
+        app.appendChild(card);
+      });
     }
+
     loadSites();
   </script>
 </body>
