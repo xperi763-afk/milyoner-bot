@@ -1,10 +1,83 @@
-insert into public.sites (name, url, bonus_text, sort_order, is_active) values
-  ('KAREASBET', 'https://tinyurl.com/karekobe', '250 TL BONUS', 1, true),
-  ('BETOVİS', 'https://gncl.cc/IFAyFLg', '1000 TL DENEME BONUSU', 2, true),
-  ('MEGAPARİ', 'https://5362227.sweatup.net', 'KOD: VIPMEGA20', 3, true),
-  ('MİLOSBET', 'https://t.ly/miloskobe', '1000 TL DENEME BONUSU', 4, true),
-  ('TÜM SPONSORLAR / HEYLINK', 'https://heylink.me/Denemebonusu112/', 'Heylink', 5, true),
-  ('X (TWİTTER) | KOBE ANALİZ', 'https://x.com/Kobeanaliz', 'Sosyal', 6, true),
-  ('ANALİZ DAYI VİP', 'https://t.me/+A6r-AEeDYjwwNzM0', 'Telegram VIP', 7, true),
-  ('DAYI KOMBİN', 'https://t.me/+4tdSMAcojWgwMWE8', 'Telegram Kombin', 8, true),
-  ('REKLAM VE İŞBİRLİĞİ', 'https://t.me/Kobe_bryant7', 'İletişim', 9, true);
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ANALİZ DAYI VİP</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab { padding: 8px 14px; border: 0; border-radius: 8px; background: #1e293b; color: #e2e8f0; cursor: pointer; }
+    .tab.active { background: #2563eb; color: #fff; }
+    .card { background: #1e293b; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+    a.btn { display: inline-block; margin-top: 8px; padding: 6px 12px; background: #22c55e; color: #052e16; text-decoration: none; border-radius: 6px; font-weight: 600; }
+    .muted { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <h1>ANALİZ DAYI VİP</h1>
+  <div class="tabs">
+    <button class="tab active" data-tab="sites">Sponsorlar</button>
+    <button class="tab" data-tab="tickets">Bilet</button>
+    <button class="tab" data-tab="gallery">Galeri</button>
+    <button class="tab" data-tab="upload">Yükle</button>
+    <button class="tab" data-tab="rank">Sıralama</button>
+  </div>
+  <div id="app">Yükleniyor...</div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://peshzsdnjhofllqweojd.supabase.co';
+    const SUPABASE_KEY = 'BURAYA_PUBLISHABLE_KEY_YAZ';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const app = document.getElementById('app');
+    const tabs = [...document.querySelectorAll('.tab')];
+
+    async function render(tab) {
+      app.innerHTML = '<p class="muted">Yükleniyor...</p>';
+      if (tab === 'sites') {
+        const { data, error } = await supabase
+          .from('sites')
+          .select('*')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true });
+        if (error) return (app.innerHTML = `<div class="card">Hata: ${error.message}</div>`);
+        if (!data?.length) return (app.innerHTML = '<div class="card">Sponsor yok</div>');
+        app.innerHTML = data.map(s => `
+          <div class="card">
+            <strong>${s.name ?? 'Sponsor'}</strong>
+            <div class="muted">${s.bonus_text ?? ''}</div>
+            ${s.url ? `<a class="btn" href="${s.url}" target="_blank" rel="noopener">Git</a>` : ''}
+          </div>
+        `).join('');
+      } else if (tab === 'gallery') {
+        const { data, error } = await supabase
+          .from('submissions')
+          .select('*')
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false });
+        if (error) return (app.innerHTML = `<div class="card">Hata: ${error.message}</div>`);
+        if (!data?.length) return (app.innerHTML = '<div class="card">Onaylı görsel yok</div>');
+        app.innerHTML = data.map(item => `
+          <div class="card">
+            <div>${item.title ?? ''}</div>
+            ${item.image_url ? `<img src="${item.image_url}" style="max-width:100%;border-radius:8px;margin-top:8px;" />` : ''}
+          </div>
+        `).join('');
+      } else {
+        app.innerHTML = '<div class="card muted">Bu sekme için Supabase tablo/form bağlantısını kontrol et.</div>';
+      }
+    }
+
+    tabs.forEach(btn => btn.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      render(btn.dataset.tab);
+    }));
+
+    render('sites');
+  </script>
+</body>
+</html>
